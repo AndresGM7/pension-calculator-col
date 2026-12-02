@@ -27,15 +27,27 @@ from src.core.pension.ibc import PeriodoCotizacion
 
 # === Constantes legales (Ley 100/1993 + Ley 797/2003) ===
 
-# Cotización obligatoria total
-PORCENTAJE_COTIZACION_OBLIGATORIO = 0.10  # 10% del IBC (3.5% empleado + 6.5% empleador historico, Ley 797)
-PORCENTAJE_FSP = 0.01  # Fondo Solidaridad Pensional: 1.0% para IBC > 4 SMLMV
-PORCENTAJE_FSP_ALTO = 0.02  # 2.0% para IBC > 16 SMLMV (decreciente en el medio)
+# Cotización obligatoria total (Ley 100/1993): 16 % del IBC.
+# De ese 16 %, 11,5 % va a la cuenta individual; el ~4,5 % restante cubre la
+# comisión de la AFP y el seguro de invalidez/sobrevivientes, por lo que NO se
+# descuenta una comisión aparte del ahorro.
+PORCENTAJE_COTIZACION_TOTAL = 0.16
+PORCENTAJE_CUENTA_INDIVIDUAL = 0.115
+# Compat: el aporte que efectivamente llega a la cuenta individual.
+PORCENTAJE_COTIZACION_OBLIGATORIO = PORCENTAJE_CUENTA_INDIVIDUAL
+# Fondo de Solidaridad Pensional: aporte ADICIONAL, no sale del ahorro.
+PORCENTAJE_FSP = 0.01
+PORCENTAJE_FSP_ALTO = 0.02
+
+# Garantía de pensión mínima: con >= 1.150 semanas la mesada no baja de 1 SMLMV.
+SEMANAS_GARANTIA_PENSION_MINIMA = 1150
+# Crecimiento real del salario (parámetro, por defecto 1,5 %).
+CRECIMIENTO_REAL_SALARIO_DEFAULT = 0.015
 
 # Default conservador para proyección
 MESES_RETIRO_DEFAULT = 240  # ~20 años de retiro (simplificación, ver tablas mortalidad abajo)
 RENTABILIDAD_ANUAL_DEFAULT = 0.05  # 5% real anual
-COMISION_AFP_DEFAULT = 0.015  # 1.5% sobre IBC
+COMISION_AFP_DEFAULT = 0.015  # informativo: ya incluida en el 4,5 % residual del 16 %
 
 
 # Tabla de mortalidad simplificada (DANE/Supersalud 2018)
@@ -62,6 +74,7 @@ class RaisInput:
     rentabilidad_anual: float = RENTABILIDAD_ANUAL_DEFAULT
     tipo_fondo: Literal["Conservador", "Moderado", "Mayor_Riesgo"] = "Moderado"
     comision_afp: float = COMISION_AFP_DEFAULT
+    crecimiento_real_salario: float = CRECIMIENTO_REAL_SALARIO_DEFAULT
     modalidad: Literal["renta_vitalicia", "retiro_programado"] = "retiro_programado"
 
 
@@ -182,50 +195,40 @@ def proyectar_saldo_rais(
         dias = max(1, (periodo.fecha_fin - periodo.fecha_inicio).days)
         meses_periodo = dias / 30.44
 
-        # Calcular FSP (Fondo Solidaridad Pensional) segun nivel de IBC
-        # Ley 100/1993 Art. 25 + Decreto 1818/1994:
-        #   - IBC <= 4 SMLMV: FSP = 0
-        #   - 4 < IBC <= 16 SMLMV: FSP = 1.0% del IBC
-        #   - IBC > 16 SMLMV: FSP = 2.0% del IBC
-        # El FSP es un aporte ADICIONAL al fondo (no resta del aporte del trabajador)
-        # pero reduce el IBC efectivamente cotizado al fondo de pensiones.
-        # Para simplificar: el FSP se deduce del aporte que va al fondo de pensiones.
-        fsp_pct = 0.0
-        smlmv_referencia = 1_560_000  # SMLMV 2026 aprox
-        if periodo.ibc > 16 * smlmv_referencia:
-            fsp_pct = PORCENTAJE_FSP_ALTO  # 2.0%
-        elif periodo.ibc > 4 * smlmv_referencia:
-            fsp_pct = PORCENTAJE_FSP  # 1.0%
-
-        # Aporte bruto mensual al fondo (despues de deducir FSP)
-        porcentaje_total = (
-            rais_input.porcentaje_cotizacion
-            + rais_input.porcentaje_adicional
-            - fsp_pct
+        # Crecimiento real del salario: la IBC de los periodos proyectados (a
+        # partir de fecha_inicio) crece a la tasa real por año transcurrido.
+        anios_desde_inicio = max(
+            0.0, (periodo.fecha_inicio - fecha_inicio).days / 365.25
         )
-        aporte_bruto = periodo.ibc * porcentaje_total
+        ibc_ajustado = periodo.ibc * (
+            (1 + rais_input.crecimiento_real_salario) ** anios_desde_inicio
+        )
 
-        # Comisión AFP (sobre IBC, no sobre aporte)
-        comision_mensual = periodo.ibc * rais_input.comision_afp
+        # Aporte a la cuenta individual: 11,5 % del IBC. La comisión de la AFP y
+        # el seguro de invalidez/sobrevivientes ya están en el ~4,5 % restante del
+        # 16 %, por lo que NO se descuentan aparte del ahorro.
+        # El Fondo de Solidaridad Pensional es un aporte ADICIONAL: no se resta.
+        aporte_cuenta = ibc_ajustado * (
+            rais_input.porcentaje_cotizacion + rais_input.porcentaje_adicional
+        )
 
-        # Aporte neto después de comisión
-        aporte_neto = aporte_bruto - comision_mensual
+        # Comisión AFP: solo informativa (ya incluida en el 4,5 % residual).
+        comision_mensual = ibc_ajustado * rais_input.comision_afp
 
-        if aporte_neto <= 0:
-            # Comisión excede aporte (raro pero posible con IBC muy bajo)
+        if aporte_cuenta <= 0:
             continue
 
         # Capitalización mes a mes
         for _ in range(int(meses_periodo)):
-            saldo = saldo * (1 + r_mensual) + aporte_neto
-            total_aportes += aporte_neto
+            saldo = saldo * (1 + r_mensual) + aporte_cuenta
+            total_aportes += aporte_cuenta
             total_comisiones += comision_mensual
 
         # Meses parciales (si quedan días sueltos)
         meses_restantes = meses_periodo - int(meses_periodo)
         if meses_restantes > 0:
-            saldo = saldo * (1 + r_mensual * meses_restantes) + aporte_neto * meses_restantes
-            total_aportes += aporte_neto * meses_restantes
+            saldo = saldo * (1 + r_mensual * meses_restantes) + aporte_cuenta * meses_restantes
+            total_aportes += aporte_cuenta * meses_restantes
             total_comisiones += comision_mensual * meses_restantes
 
     return saldo, total_aportes, total_comisiones
@@ -267,6 +270,7 @@ def calcular_pension_rais(
     fecha_nacimiento: date,
     sexo: Literal["M", "F"],
     fecha_calculo: date | None = None,
+    semanas_cotizadas: int | None = None,
 ) -> RaisResult:
     """Pipeline principal de cálculo RAIS.
     
@@ -309,7 +313,22 @@ def calcular_pension_rais(
     mesada_retiro, meses_rp = calcular_mesada_rais(
         saldo_final, edad_jubilacion, sexo, "retiro_programado"
     )
-    
+
+    # Garantía de pensión mínima (Ley 100/1993, art. 65): con >= 1.150 semanas
+    # cotizadas la mesada no puede ser inferior a 1 SMLMV.
+    aplica_garantia = False
+    if semanas_cotizadas is None:
+        semanas_cotizadas = sum(
+            max(0, (p.fecha_fin - p.fecha_inicio).days) // 7 for p in periodos
+        )
+    from src.core.pension.legislacion import SMLMV_HISTORICO
+
+    pension_minima = SMLMV_HISTORICO.get(2026, 1_560_000)
+    if semanas_cotizadas >= SEMANAS_GARANTIA_PENSION_MINIMA and mesada_retiro < pension_minima:
+        mesada_retiro = float(pension_minima)
+        mesada_vitalicia = float(pension_minima)
+        aplica_garantia = True
+
     # Recomendación de modalidad
     # Renta vitalicia es ~4% más baja en mesada pero garantiza pago hasta muerte
     # Retiro programado puede dejar herencia si la persona vive menos que el promedio
@@ -317,6 +336,11 @@ def calcular_pension_rais(
     
     # Observaciones
     observaciones = []
+    if aplica_garantia:
+        observaciones.append(
+            "Garantía de pensión mínima aplicada: mesada elevada a 1 SMLMV "
+            f"(>= {SEMANAS_GARANTIA_PENSION_MINIMA} semanas cotizadas)."
+        )
     
     if saldo_final <= 0:
         observaciones.append(
