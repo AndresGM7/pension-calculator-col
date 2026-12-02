@@ -6,6 +6,8 @@ import pytest
 from src.core.pension.ibc import PeriodoCotizacion
 from src.core.pension.rais import (
     PORCENTAJE_COTIZACION_OBLIGATORIO,
+    PORCENTAJE_COTIZACION_TOTAL,
+    PORCENTAJE_CUENTA_INDIVIDUAL,
     RENTABILIDAD_ANUAL_DEFAULT,
     RaisInput,
     calcular_meses_esperados,
@@ -14,9 +16,11 @@ from src.core.pension.rais import (
 )
 
 
-def test_porcentaje_cotizacion_default_es_10_por_ciento():
-    """Verifica que el porcentaje default de cotización es 10%."""
-    assert PORCENTAJE_COTIZACION_OBLIGATORIO == 0.10
+def test_porcentaje_cotizacion_cuenta_individual_es_11_5_por_ciento():
+    """La cuenta individual recibe el 11,5 % del IBC (dentro del 16 % total)."""
+    assert PORCENTAJE_COTIZACION_TOTAL == 0.16
+    assert PORCENTAJE_CUENTA_INDIVIDUAL == 0.115
+    assert PORCENTAJE_COTIZACION_OBLIGATORIO == PORCENTAJE_CUENTA_INDIVIDUAL
 
 
 def test_rentabilidad_default_es_5_por_ciento():
@@ -82,14 +86,11 @@ def test_proyectar_saldo_rais_basico():
     assert aportes > 0
     assert comisiones > 0
 
-    # El aporte bruto por mes: 5M × 10% = 500K
-    # Comisión: 5M × 1.5% = 75K
-    # Aporte neto: 425K/mes
-    # En 12 meses: ~5.1M en aportes
-    # Con capitalización 5% anual: saldo > 5.1M
-
-    # Aproximadamente: 5.1M de aportes + ~250K de intereses = 5.35M
-    assert 5_000_000 < saldo < 6_000_000, f"Saldo {saldo:,.0f} fuera de rango esperado"
+    # A la cuenta individual va el 11,5 % del IBC: 5M × 11,5 % = 575K/mes.
+    # La comisión y el seguro ya están en el 4,5 % restante del 16 %, por lo
+    # que NO se descuentan aparte del ahorro. En 12 meses: 6,9M de aportes más
+    # intereses (~5 % anual) ≈ 7,03M.
+    assert 6_800_000 < saldo < 7_200_000, f"Saldo {saldo:,.0f} fuera de rango esperado"
 
 
 def test_proyectar_saldo_rais_periodo_largo():
@@ -198,3 +199,47 @@ def test_pension_rais_mujer_se_jubila_antes():
     # Pero la mujer espera vivir más años (más meses de retiro)
     # Por lo tanto, su mesada tiende a ser menor (mismo saldo dividido en más meses)
     # Esto NO es una regla fija - depende de los números específicos
+
+
+def test_rais_garantia_1149_semanas_no_aplica():
+    """Con 1.149 semanas (< 1.150) NO aplica la garantía de pensión mínima."""
+    periodos = [PeriodoCotizacion(date(2025, 1, 1), date(2027, 1, 1), 1_560_000)]
+    res = calcular_pension_rais(
+        periodos=periodos,
+        rais_input=RaisInput(),
+        fecha_nacimiento=date(1995, 1, 1),
+        sexo="M",
+        fecha_calculo=date(2025, 1, 1),
+        semanas_cotizadas=1149,
+    )
+    assert res.mesada_retiro_programado < 1_560_000
+    assert not any("Garantía" in o for o in res.observaciones)
+
+
+def test_rais_garantia_1150_semanas_aplica():
+    """Con 1.150 semanas aplica la garantía: la mesada se eleva a 1 SMLMV."""
+    periodos = [PeriodoCotizacion(date(2025, 1, 1), date(2027, 1, 1), 1_560_000)]
+    res = calcular_pension_rais(
+        periodos=periodos,
+        rais_input=RaisInput(),
+        fecha_nacimiento=date(1995, 1, 1),
+        sexo="M",
+        fecha_calculo=date(2025, 1, 1),
+        semanas_cotizadas=1150,
+    )
+    assert res.mesada_retiro_programado == 1_560_000
+    assert any("Garantía" in o for o in res.observaciones)
+
+
+def test_rais_cuenta_individual_11_5_sin_descontar_comision():
+    """La cuenta recibe 11,5 % del IBC; comisión y FSP NO se restan del ahorro."""
+    periodos = [PeriodoCotizacion(date(2025, 1, 1), date(2026, 1, 1), 10_000_000)]
+    saldo, aportes, comisiones = proyectar_saldo_rais(
+        periodos=periodos,
+        rais_input=RaisInput(rentabilidad_anual=0.0, crecimiento_real_salario=0.0),
+        fecha_inicio=date(2025, 1, 1),
+        fecha_jubilacion=date(2026, 1, 1),
+    )
+    # 12 meses × 10M × 11,5 % = 13,8M (sin rentabilidad; sin descontar comisión/FSP)
+    assert abs(aportes - 13_800_000) < 200_000
+    assert abs(saldo - 13_800_000) < 200_000

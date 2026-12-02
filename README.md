@@ -8,7 +8,7 @@ A production-grade API for calculating Colombian pension estimates under **Ley 1
 - **Ley 797/2003 vigente** with decreciente replacement rate by income level
 - **FastAPI** REST API with Pydantic v2 validation
 - **Multi-tenant ready** architecture
-- **Complete test coverage** (110 tests passing)
+- **Complete test coverage** (113 tests passing)
 - **Professional PDF reports** with scenario projections
 
 ## Tech Stack
@@ -165,7 +165,7 @@ pytest -v
 pytest tests/test_francisco.py -v -s
 ```
 
-**Coverage:** 110 tests passing
+**Coverage:** 113 tests passing
 - Motor de cálculo (Ley 100/1993 vs Ley 797/2003)
 - Cálculo de IBL con/sin IPC
 - Regímenes de transición
