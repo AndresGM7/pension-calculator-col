@@ -22,7 +22,15 @@ def test_tiene_derecho_con_semanas_minimas():
     )
     result = calcular_pension(input_data)
     assert result.tiene_derecho is True
-    assert result.tasa_reemplazo == 0.65  # 1,300 semanas → 65%
+    # Ley 797/2003, art. 10: r = 65,5 - 0,5·s (s = IBL/SMLMV), piso 55 %.
+    # Se valida contra la fórmula usando el IBL que calcula el propio motor.
+    from src.core.pension.legislacion import SMLMV_HISTORICO
+
+    smlmv = SMLMV_HISTORICO[2026]
+    s = result.ibl_calculado / smlmv if smlmv > 0 else 0.0
+    base = max(55.0, 65.5 - 0.5 * s)
+    esperado_pct = min(base, min(base + 15.0, 80.0))
+    assert abs(result.tasa_reemplazo - esperado_pct / 100.0) < 1e-6
 
 
 def test_no_tiene_derecho_por_edad():

@@ -8,7 +8,7 @@ A production-grade API for calculating Colombian pension estimates under **Ley 1
 - **Ley 797/2003 vigente** with decreciente replacement rate by income level
 - **FastAPI** REST API with Pydantic v2 validation
 - **Multi-tenant ready** architecture
-- **Complete test coverage** (9/9 tests passing)
+- **Complete test coverage** (110 tests passing)
 - **Professional PDF reports** with scenario projections
 
 ## Tech Stack
@@ -88,20 +88,22 @@ Get information about Colombian pension regimes.
 - **Tasa:** 65% + 1.5% cada 50 semanas, máximo 80%
 
 ### Ley 797 de 2003 (Vigente)
+
 - **Edad:** 62 (hombres) / 57 (mujeres)
 - **Semanas mínimas:** 1,300
-- **Tasa base:** **decreciente según ingreso** (55% - 65%)
-- **Incremento:** +1.5% cada 50 semanas sobre 1,300
-- **Tope máximo:** 80% del IBL
+- **Tasa base:** `r = 65,5 - 0,5 · s`, con `s` = IBL en salarios mínimos y **piso de 55 %**
+- **Incremento:** +1,5 puntos por cada 50 semanas sobre 1.300
+- **Tope máximo:** `r + 15` puntos (baja de 80 % a 70,5 % según el ingreso), nunca más de 80 %
 
-### Deciles de Ingreso y Tasa Base
+### Tasa base según ingreso (`r = 65,5 - 0,5·s`, sin interpolación)
 
-| Rango IBC (vs SMLMV) | Tasa Base |
-|----------------------|-----------|
-| IBC <= 1 SMLMV | 65.0% |
-| 1 < IBC <= 4 SMLMV | 60.0% - 65.0% (interpolado) |
-| 4 < IBC <= 10 SMLMV | 55.0% - 60.0% (interpolado) |
-| IBC > 10 SMLMV | 55.0% |
+| IBL (vs SMLMV) | Tasa base |
+|----------------|-----------|
+| 1 SMLMV | 65,0 % |
+| 4 SMLMV | 63,5 % |
+| 10 SMLMV | 60,5 % |
+| 20 SMLMV | 55,5 % |
+| ≥ 21 SMLMV | 55,0 % (piso) |
 
 ## IBL (Ingreso Base de Liquidación) - Indexación al IPC
 
@@ -163,7 +165,7 @@ pytest -v
 pytest tests/test_francisco.py -v -s
 ```
 
-**Coverage:** 9/9 tests passing
+**Coverage:** 110 tests passing
 - Motor de cálculo (Ley 100/1993 vs Ley 797/2003)
 - Cálculo de IBL con/sin IPC
 - Regímenes de transición
