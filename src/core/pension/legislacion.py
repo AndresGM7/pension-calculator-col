@@ -147,36 +147,25 @@ def calcular_tasa_reemplazo_vigente(
     # Determinar SMLMV del anio
     smlmv = SMLMV_HISTORICO.get(anio_calculo, 1_300_000)
 
-    # Tasa base decreciente segun nivel de ingreso
-    # Calcular ratio IBC/SMLMV
-    ratio_ingreso = ibl_promedio / smlmv if smlmv > 0 else 1.0
+    # Ley 797/2003, art. 10 (que modifica el art. 34 de la Ley 100):
+    #   r = 65,5 - 0,5 * s   (en %), con s = IBL expresado en salarios minimos,
+    #   con piso del 55 %.
+    s = ibl_promedio / smlmv if smlmv > 0 else 1.0
+    tasa_base_pct = max(55.0, 65.5 - 0.5 * s)
 
-    # Funcion decreciente: mas ingreso, menor tasa base
-    # Para ratio <= 1 SMLMV: 65%
-    # Para ratio = 4 SMLMV: 60%
-    # Para ratio = 10 SMLMV: 55%
-    if ratio_ingreso <= 1:
-        tasa_base = params.tasa_base_max  # 65%
-    elif ratio_ingreso <= 4:
-        # Interpolar entre 65% y 60%
-        proporcion = (ratio_ingreso - 1) / 3
-        tasa_base = params.tasa_base_max - proporcion * 0.05
-    elif ratio_ingreso <= 10:
-        # Interpolar entre 60% y 55%
-        proporcion = (ratio_ingreso - 4) / 6
-        tasa_base = 0.60 - proporcion * 0.05
-    else:
-        tasa_base = params.tasa_base_min  # 55%
+    # Tope maximo: r + 15 puntos, que baja de 80 % a 70,5 % segun el ingreso
+    # (r + 15), y nunca supera el 80 %.
+    tope_pct = min(tasa_base_pct + 15.0, 80.0)
 
-    # Incremento por semanas adicionales
+    # Por cada 50 semanas sobre las 1.300, suma 1,5 puntos porcentuales.
     semanas_extra = max(0, semanas_cotizadas - params.semanas_minimas)
     incrementos = semanas_extra // 50
-    tasa = tasa_base + (incrementos * params.incremento_por_50_semanas)
+    tasa_pct = tasa_base_pct + incrementos * (params.incremento_por_50_semanas * 100)
 
-    # Tope maximo
-    tasa = min(tasa, params.tasa_maxima)
+    # Tope maximo (dependiente del ingreso, nunca > 80 %)
+    tasa_pct = min(tasa_pct, tope_pct)
 
-    return tasa
+    return tasa_pct / 100.0
 
 
 # === Ejemplo ===
