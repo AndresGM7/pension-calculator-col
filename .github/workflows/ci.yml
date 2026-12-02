@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    name: Test (Python 3.11)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install \
+            "fastapi>=0.115.0" "uvicorn[standard]>=0.32.0" \
+            "pydantic>=2.9.0" "pydantic-settings>=2.6.0" "email-validator>=2.2.0" \
+            "httpx>=0.28.0" "python-dotenv>=1.0.1" "python-multipart>=0.0.20" \
+            "pytest>=8.3.0" "pytest-asyncio>=0.24.0" "pytest-cov>=5.0.0" \
+            "ruff>=0.7.0"
+
+      - name: Run tests
+        env:
+          PYTHONPATH: .
+        run: python -m pytest -q
+
+      - name: Lint (ruff, informativo)
+        continue-on-error: true
+        run: python -m ruff check src tests
