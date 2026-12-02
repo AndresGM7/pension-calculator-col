@@ -197,6 +197,6 @@ MIT
 ## Author
 
 **Andrés Giraldo**
-- Email: andresgiraldo1988@gmail.com
+- Email: hello@andresgiraldo.dev
 - LinkedIn: [linkedin.com/in/andgm](https://linkedin.com/in/andgm)
 - GitHub: [github.com/AndresGM7](https://github.com/AndresGM7)

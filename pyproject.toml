@@ -3,7 +3,7 @@ name = "pension-calculator"
 version = "0.1.0"
 description = "Colombian pension calculator microservice — Ley 100/1993 + Ley 797/2003"
 authors = [
-    {name = "Andres Giraldo", email = "andresgiraldo1988@gmail.com"}
+    {name = "Andres Giraldo", email = "hello@andresgiraldo.dev"}
 ]
 requires-python = ">=3.11"
 license = {text = "MIT"}
