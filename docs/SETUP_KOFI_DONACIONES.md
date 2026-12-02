@@ -183,7 +183,7 @@ Crea un Excel/Sheets con estas columnas:
 
 | Fecha | Monto USD | Monto USDT | Red | De (email/telegram) | Concepto |
 |-------|-----------|------------|-----|---------------------|----------|
-| 2026-10-20 | $25 | 25 USDT | TRC20 | juan@gmail.com | Donacion Ko-fi |
+| 2026-10-20 | $25 | 25 USDT | TRC20 | juan@ejemplo.com | Donacion Ko-fi |
 | 2026-10-22 | $10 | 10 USDT | TRC20 | @maria_telegram | Donacion voluntaria |
 
 ---
