@@ -28,7 +28,7 @@ from typing import Literal
 
 from src.core.pension.ibl import calcular_ibl, ventana_por_semanas
 from src.core.pension.ibc import PeriodoCotizacion
-from src.core.pension.ipc import indexar_ibc, cargar_ipc
+from src.core.pension.ipc import indexar_ibc, cargar_ipc, ultima_fecha_ipc
 from src.core.pension.legislacion import (
     calcular_tasa_reemplazo_vigente,
     SMLMV_HISTORICO,
@@ -202,6 +202,12 @@ def calcular_pension(input_data: PensionInput) -> PensionResult:
         observaciones.append(
             "Sin periodos de cotizacion, el IBL es $0. "
             "Suba su historia laboral."
+        )
+    ultima_ipc = ultima_fecha_ipc()
+    if input_data.usar_ipc and ultima_ipc is not None and fecha_ref > ultima_ipc:
+        observaciones.append(
+            f"El IPC disponible llega hasta {ultima_ipc.year}-{ultima_ipc.month:02d}: "
+            "el IBL se actualizo a ese mes y puede quedar algo por debajo del valor de hoy."
         )
 
     return PensionResult(

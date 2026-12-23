@@ -1,6 +1,10 @@
 """FastAPI application entry point."""
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from src.core.settings import get_settings
 from src.api.routes import pension
@@ -41,11 +45,11 @@ async def health():
     return {"status": "ok", "version": "0.1.0"}
 
 
-@app.get("/")
-async def root():
-    """Root endpoint."""
-    return {
-        "service": "pension-calculator",
-        "version": "0.1.0",
-        "docs": "/docs",
-    }
+@app.get("/calculadora", include_in_schema=False)
+async def calculadora() -> RedirectResponse:
+    return RedirectResponse("/#calculadora", status_code=301)
+
+
+LANDING_DIR = Path(__file__).resolve().parents[2] / "landing"
+if LANDING_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=LANDING_DIR, html=True), name="landing")

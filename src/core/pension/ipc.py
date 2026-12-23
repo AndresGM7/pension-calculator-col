@@ -89,6 +89,14 @@ def obtener_ipc(fecha: date, archivo_csv: str | Path = None) -> float:
     return 0.0
 
 
+def ultima_fecha_ipc(archivo_csv: str | Path = None) -> date | None:
+    """Ultimo mes con IPC disponible, o None si no hay serie cargada."""
+    datos = cargar_ipc(archivo_csv)
+    if not datos:
+        return None
+    return date.fromisoformat(max(datos))
+
+
 def indexar_ibc(
     ibc_historico: float,
     fecha_historica: date,
@@ -109,6 +117,10 @@ def indexar_ibc(
     """
     if fecha_referencia is None:
         fecha_referencia = date.today()
+
+    ultima = ultima_fecha_ipc(archivo_csv)
+    if ultima is not None and fecha_referencia > ultima:
+        fecha_referencia = ultima
 
     ipc_historico = obtener_ipc(fecha_historica, archivo_csv)
     ipc_referencia = obtener_ipc(fecha_referencia, archivo_csv)

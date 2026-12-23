@@ -47,6 +47,7 @@ COPY --from=builder /opt/venv /opt/venv
 COPY --chown=app:app src/ ./src/
 COPY --chown=app:app pyproject.toml ./
 COPY --chown=app:app data/ ./data/
+COPY --chown=app:app landing/ ./landing/
 
 # Crear usuario no-root y dar ownership
 RUN useradd -m -u 1000 app 2>/dev/null || true && \

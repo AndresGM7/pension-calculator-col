@@ -35,10 +35,6 @@
 
 [[redirects]]
   from = "/calculadora"
-  to = "/calculadora.html"
+  to = "/#calculadora"
   status = 301
 
-[[redirects]]
-  from = "/pricing"
-  to = "/#pricing"
-  status = 301
