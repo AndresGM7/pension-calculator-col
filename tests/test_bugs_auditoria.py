@@ -86,7 +86,7 @@ def test_ley_100_menos_de_1000_cero():
 def test_mesada_minima_un_smlmv_se_aplica():
     """Si mesada < 1 SMLMV, debe subir al piso legal."""
     # IBC bajo que produciria mesada < 1 SMLMV
-    smlmv_2026 = 1_560_000
+    smlmv_2026 = 1_750_905
     input_bajo = PensionInput(
         fecha_nacimiento=date(1960, 1, 1),
         sexo="M",
@@ -94,12 +94,13 @@ def test_mesada_minima_un_smlmv_se_aplica():
         periodos=[PeriodoCotizacion(date(2024, 1, 1), date(2024, 12, 31), 1_300_000)],
         regimen="LEY_797_2003",
         usar_ipc=False,
+        fecha_referencia_ibl=date(2026, 12, 1),
     )
     resultado = calcular_pension(input_bajo)
 
-    # La mesada debe ser al menos 1 SMLMV
-    assert resultado.mesada_pensional >= smlmv_2026, (
-        f"Esperaba mesada >= {smlmv_2026}, obtuve {resultado.mesada_pensional}"
+    # La mesada debe ser exactamente 1 SMLMV del anio de referencia
+    assert resultado.mesada_pensional == smlmv_2026, (
+        f"Esperaba mesada == {smlmv_2026}, obtuve {resultado.mesada_pensional}"
     )
     # Debe haber observacion de piso aplicado
     assert any("piso" in obs.lower() or "SMLMV" in obs for obs in resultado.observaciones)
@@ -108,7 +109,7 @@ def test_mesada_minima_un_smlmv_se_aplica():
 # === Tests Fix #5: Tope IBL 25 SMLMV ===
 def test_tope_ibl_25_smlmv_se_aplica():
     """Si IBL > 25 SMLMV, debe limitarse al tope legal."""
-    smlmv_2026 = 1_560_000
+    smlmv_2026 = 1_750_905
     tope_25 = 25 * smlmv_2026
     # IBC que produciria IBL > 25 SMLMV
     input_alto = PensionInput(
@@ -118,15 +119,57 @@ def test_tope_ibl_25_smlmv_se_aplica():
         periodos=[PeriodoCotizacion(date(2024, 1, 1), date(2024, 12, 31), 50_000_000)],
         regimen="LEY_797_2003",
         usar_ipc=False,
+        fecha_referencia_ibl=date(2026, 12, 1),
     )
     resultado = calcular_pension(input_alto)
 
-    # El IBL debe estar limitado al tope
-    assert resultado.ibl_calculado <= tope_25, (
-        f"Esperaba IBL <= {tope_25}, obtuve {resultado.ibl_calculado}"
+    # El IBL debe quedar exactamente en el tope del anio de referencia
+    assert resultado.ibl_calculado == tope_25, (
+        f"Esperaba IBL == {tope_25}, obtuve {resultado.ibl_calculado}"
     )
     # Debe haber observacion de tope aplicado
     assert any("tope" in obs.lower() for obs in resultado.observaciones)
+
+
+# === SMLMV fuera de la tabla: ultimo dato oficial, no un valor fijo ===
+def test_smlmv_vigente_anio_fuera_de_tabla_usa_dato_oficial_mas_cercano(monkeypatch):
+    from src.core.pension import legislacion
+
+    monkeypatch.setattr(legislacion, "SMLMV_HISTORICO", {2025: 1_423_500, 2026: 1_750_905})
+    assert legislacion.smlmv_vigente(2025) == 1_423_500
+    assert legislacion.smlmv_vigente(2026) == 1_750_905
+    assert legislacion.smlmv_vigente(2027) == 1_750_905
+    assert legislacion.smlmv_vigente(2019) == 1_423_500
+
+
+def test_calcular_pension_referencia_posterior_a_la_tabla_usa_ultimo_smlmv_oficial(monkeypatch):
+    from src.core.pension import legislacion
+
+    monkeypatch.setattr(legislacion, "SMLMV_HISTORICO", {2025: 1_423_500, 2026: 1_750_905})
+    base = dict(
+        fecha_nacimiento=date(1960, 1, 1),
+        sexo="M",
+        semanas_cotizadas=1300,
+        regimen="LEY_797_2003",
+        usar_ipc=False,
+        fecha_referencia_ibl=date(2027, 1, 2),
+    )
+    piso = calcular_pension(PensionInput(
+        periodos=[PeriodoCotizacion(date(2024, 1, 1), date(2024, 12, 31), 1_300_000)], **base
+    ))
+    tope = calcular_pension(PensionInput(
+        periodos=[PeriodoCotizacion(date(2024, 1, 1), date(2024, 12, 31), 50_000_000)], **base
+    ))
+
+    medio = calcular_pension(PensionInput(
+        periodos=[PeriodoCotizacion(date(2024, 1, 1), date(2024, 12, 31), 8_000_000)],
+        **{**base, "semanas_cotizadas": 1500},
+    ))
+
+    assert piso.mesada_pensional == 1_750_905
+    assert tope.ibl_calculado == 43_772_625
+    # 65,5 - 0,5 * (8.000.000 / 1.750.905) + 6 puntos por 200 semanas extra = 69,215467 %
+    assert medio.mesada_pensional == pytest.approx(5_537_237.37, abs=0.01)
 
 
 # === Tests Fix #6: Filtrar periodos largos ===

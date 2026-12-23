@@ -44,6 +44,14 @@ def test_obtener_smlmv_historico_oficial_banrep():
     assert smlmv_2024 == 1_300_000
 
 
+def test_smlmv_2026_decreto_1469_igual_en_las_dos_fuentes():
+    """SMLMV 2026 = 1.750.905 COP (Decreto 1469 del 29-12-2025, art. 1)."""
+    from src.core.pension.legislacion import SMLMV_HISTORICO
+
+    assert obtener_smlmv_historico(2026) == 1_750_905
+    assert SMLMV_HISTORICO[2026] == 1_750_905
+
+
 def test_obtener_smlmv_historico_desde_1984():
     """SMLMV 1984 = 11.298 COP (primer valor oficial)"""
     smlmv_1984 = obtener_smlmv_historico(1984)
@@ -142,7 +150,7 @@ def test_obtener_topes_legales_estructura():
 
 
 def test_validar_ibc_por_debajo_del_minimo():
-    smlmv_2026 = 1_560_000
+    smlmv_2026 = 1_750_905
     ibc_bajo = smlmv_2026 * 0.5
     resultado = validar_ibc_contra_topes(ibc_bajo, smlmv_2026)
     assert resultado["dentro_de_topes"] is False
@@ -150,7 +158,7 @@ def test_validar_ibc_por_debajo_del_minimo():
 
 
 def test_validar_ibc_dentro_del_rango():
-    smlmv_2026 = 1_560_000
+    smlmv_2026 = 1_750_905
     ibc_normal = smlmv_2026 * 5
     resultado = validar_ibc_contra_topes(ibc_normal, smlmv_2026)
     assert resultado["dentro_de_topes"] is True
@@ -158,7 +166,7 @@ def test_validar_ibc_dentro_del_rango():
 
 
 def test_validar_ibc_por_encima_del_tope():
-    smlmv_2026 = 1_560_000
+    smlmv_2026 = 1_750_905
     ibc_alto = smlmv_2026 * 30
     resultado = validar_ibc_contra_topes(ibc_alto, smlmv_2026)
     assert resultado["dentro_de_topes"] is False

@@ -6,7 +6,7 @@
   "smlmv_historico_anual_cop": {
     "_fuente": "Banrep chart.csv - Grafica interactiva salario minimo (https://suameca.banrep.gov.co/graficador-interactivo/grafica/15416)",
     "_metodologia": "Salario minimo legal mensual vigente a 31 de diciembre de cada ano",
-    "_nota": "Dato 2026 es valor proyectado al 31 de diciembre de 2026 (Banrep)",
+    "_nota": "Dato 2026: fijado por el Decreto 1469 del 29-12-2025, art. 1; rige desde el 01-01-2026",
     "1984": 11298,
     "1985": 13558,
     "1986": 16811,

@@ -203,7 +203,7 @@ def test_pension_rais_mujer_se_jubila_antes():
 
 def test_rais_garantia_1149_semanas_no_aplica():
     """Con 1.149 semanas (< 1.150) NO aplica la garantía de pensión mínima."""
-    periodos = [PeriodoCotizacion(date(2025, 1, 1), date(2027, 1, 1), 1_560_000)]
+    periodos = [PeriodoCotizacion(date(2025, 1, 1), date(2027, 1, 1), 1_750_905)]
     res = calcular_pension_rais(
         periodos=periodos,
         rais_input=RaisInput(),
@@ -212,13 +212,13 @@ def test_rais_garantia_1149_semanas_no_aplica():
         fecha_calculo=date(2025, 1, 1),
         semanas_cotizadas=1149,
     )
-    assert res.mesada_retiro_programado < 1_560_000
+    assert res.mesada_retiro_programado < 1_750_905
     assert not any("Garantía" in o for o in res.observaciones)
 
 
 def test_rais_garantia_1150_semanas_aplica():
     """Con 1.150 semanas aplica la garantía: la mesada se eleva a 1 SMLMV."""
-    periodos = [PeriodoCotizacion(date(2025, 1, 1), date(2027, 1, 1), 1_560_000)]
+    periodos = [PeriodoCotizacion(date(2025, 1, 1), date(2027, 1, 1), 1_750_905)]
     res = calcular_pension_rais(
         periodos=periodos,
         rais_input=RaisInput(),
@@ -227,7 +227,7 @@ def test_rais_garantia_1150_semanas_aplica():
         fecha_calculo=date(2025, 1, 1),
         semanas_cotizadas=1150,
     )
-    assert res.mesada_retiro_programado == 1_560_000
+    assert res.mesada_retiro_programado == 1_750_905
     assert any("Garantía" in o for o in res.observaciones)
 
 

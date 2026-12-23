@@ -31,7 +31,7 @@ from src.core.pension.ibc import PeriodoCotizacion
 from src.core.pension.ipc import indexar_ibc, cargar_ipc, ultima_fecha_ipc
 from src.core.pension.legislacion import (
     calcular_tasa_reemplazo_vigente,
-    SMLMV_HISTORICO,
+    smlmv_vigente,
 )
 
 
@@ -154,7 +154,7 @@ def calcular_pension(input_data: PensionInput) -> PensionResult:
         tasa = calc_tasa(max(input_data.semanas_cotizadas, SEMANAS_MINIMAS))
 
     # 4.5. Aplicar tope legal al IBL: 25 SMLMV (Ley 797/2003 Art. 18)
-    smlmv_ref = SMLMV_HISTORICO.get(fecha_ref.year, 1_300_000)
+    smlmv_ref = smlmv_vigente(fecha_ref.year)
     tope_ibl = 25 * smlmv_ref
     ibl_original = ibl
     if ibl > tope_ibl:

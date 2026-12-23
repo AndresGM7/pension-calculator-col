@@ -120,8 +120,14 @@ SMLMV_HISTORICO: dict[int, int] = {
     2023: 1_160_000,
     2024: 1_300_000,
     2025: 1_423_500,
-    2026: 1_560_000,  # Estimado
+    2026: 1_750_905,  # Decreto 1469 del 29-12-2025, art. 1
 }
+
+
+def smlmv_vigente(anio: int) -> int:
+    """SMLMV del anio; fuera de la tabla usa el dato oficial mas cercano."""
+    primero, ultimo = min(SMLMV_HISTORICO), max(SMLMV_HISTORICO)
+    return SMLMV_HISTORICO[min(max(anio, primero), ultimo)]
 
 
 def calcular_tasa_reemplazo_vigente(
@@ -145,7 +151,7 @@ def calcular_tasa_reemplazo_vigente(
         return 0.0
 
     # Determinar SMLMV del anio
-    smlmv = SMLMV_HISTORICO.get(anio_calculo, 1_300_000)
+    smlmv = smlmv_vigente(anio_calculo)
 
     # Ley 797/2003, art. 10 (que modifica el art. 34 de la Ley 100):
     #   r = 65,5 - 0,5 * s   (en %), con s = IBL expresado en salarios minimos,

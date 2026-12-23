@@ -323,7 +323,7 @@ def calcular_pension_rais(
         )
     from src.core.pension.legislacion import SMLMV_HISTORICO
 
-    pension_minima = SMLMV_HISTORICO.get(2026, 1_560_000)
+    pension_minima = SMLMV_HISTORICO[2026]
     if semanas_cotizadas >= SEMANAS_GARANTIA_PENSION_MINIMA and mesada_retiro < pension_minima:
         mesada_retiro = float(pension_minima)
         mesada_vitalicia = float(pension_minima)
