@@ -15,16 +15,16 @@
   [headers.values]
     Cache-Control = "public, max-age=3600"
 
-# Cache assets longer
+# CSS y JS sin hash en el nombre: revalidar siempre
 [[headers]]
   for = "/*.css"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
   for = "/*.js"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=0, must-revalidate"
 
 # Redirects para SEO
 [[redirects]]
@@ -37,4 +37,5 @@
   from = "/calculadora"
   to = "/#calculadora"
   status = 301
+  force = true
 

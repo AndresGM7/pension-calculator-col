@@ -8,7 +8,7 @@ A production-grade API for calculating Colombian pension estimates under **Ley 1
 - **Ley 797/2003 vigente** with decreciente replacement rate by income level
 - **FastAPI** REST API with Pydantic v2 validation
 - **Multi-tenant ready** architecture
-- **Complete test coverage** (113 tests passing)
+- **Complete test coverage** (135 tests passing)
 - **Professional PDF reports** with scenario projections
 
 ## Tech Stack
@@ -45,14 +45,14 @@ Calculate monthly pension based on labor history.
 **Request:**
 ```json
 {
-  "fecha_nacimiento": "1963-12-06",
+  "fecha_nacimiento": "1964-05-10",
   "sexo": "M",
-  "semanas_cotizadas": 1289,
+  "semanas_cotizadas": 1500,
   "periodos": [
     {
-      "fecha_inicio": "1984-08-28",
-      "fecha_fin": "1985-01-16",
-      "ibc": 14610
+      "fecha_inicio": "2016-01-01",
+      "fecha_fin": "2025-12-31",
+      "ibc": 8000000
     }
   ]
 }
@@ -62,17 +62,19 @@ Calculate monthly pension based on labor history.
 ```json
 {
   "tiene_derecho": true,
-  "semanas_cotizadas": 1289,
-  "semanas_faltantes": 11,
+  "semanas_cotizadas": 1500,
+  "semanas_faltantes": 0,
   "edad_actual": 62,
   "edad_jubilacion": 62,
-  "ibl_calculado": 18643675.0,
-  "ventana_utilizada": "ultimos_10_anos",
-  "tasa_reemplazo": 0.55,
-  "mesada_pensional": 10254021.25,
+  "ibl_calculado": 8381427.73,
+  "ventana_utilizada": "ultimos_10_años",
+  "tasa_reemplazo": 0.6911,
+  "mesada_pensional": 5792115.05,
   "regimen_aplicable": "LEY_797_2003"
 }
 ```
+
+Synthetic input. Output of the engine on 2026-12-23 (2026 minimum wage, COP 1,750,905; figures rounded); the `observaciones` field is omitted.
 
 ### POST /api/v1/pension/proyectar
 Project when the user will be eligible for pension.
@@ -165,7 +167,7 @@ pytest -v
 pytest tests/test_afiliado.py -v -s
 ```
 
-**Coverage:** 113 tests passing
+**Coverage:** 135 tests passing
 - Motor de cálculo (Ley 100/1993 vs Ley 797/2003)
 - Cálculo de IBL con/sin IPC
 - Regímenes de transición
