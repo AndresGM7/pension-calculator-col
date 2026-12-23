@@ -204,10 +204,11 @@ def calcular_pension(input_data: PensionInput) -> PensionResult:
             "Suba su historia laboral."
         )
     ultima_ipc = ultima_fecha_ipc()
-    if input_data.usar_ipc and ultima_ipc is not None and fecha_ref > ultima_ipc:
+    if input_data.usar_ipc and input_data.periodos and ultima_ipc is not None and fecha_ref > ultima_ipc:
         observaciones.append(
             f"El IPC disponible llega hasta {ultima_ipc.year}-{ultima_ipc.month:02d}: "
-            "el IBL se actualizo a ese mes y puede quedar algo por debajo del valor de hoy."
+            "los ingresos se actualizaron hasta ese mes y lo posterior no se indexa, "
+            "por lo que el IBL puede quedar algo por debajo del valor de hoy."
         )
 
     return PensionResult(

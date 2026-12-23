@@ -53,3 +53,16 @@ def test_el_script_llama_a_la_api_en_el_mismo_origen():
     js = (LANDING / "app.js").read_text(encoding="utf-8")
     assert 'const API = "/api/v1/pension"' in js
     assert "fly.dev" not in js
+
+
+def test_rutas_desconocidas_de_la_api_responden_404_en_cualquier_metodo():
+    for metodo in ("get", "post", "put", "delete"):
+        r = getattr(client, metodo)("/api/v1/pension/no-existe")
+        assert r.status_code == 404, metodo
+    assert client.post("/api/otra").status_code == 404
+
+
+def test_la_pagina_no_pide_el_salario_cuando_hay_historia_laboral():
+    js = (LANDING / "app.js").read_text(encoding="utf-8")
+    assert "synthetic && Number.isNaN(salario)" in js
+    assert "toISOString" not in js

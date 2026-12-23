@@ -30,6 +30,9 @@
       .filter((p) => p.fecha_inicio && p.fecha_fin && p.ibc)
       .map((p) => ({ fecha_inicio: p.fecha_inicio, fecha_fin: p.fecha_fin, ibc: parseFloat(p.ibc) }));
 
+  const pad = (n) => String(n).padStart(2, "0");
+  const localDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
   const showError = (text) => {
     const box = $("error-box");
     box.textContent = text;
@@ -51,7 +54,7 @@
     $("r-mesada").innerHTML = `${money(r.mesada_pensional)} <small>al mes</small>`;
     $("r-caption").textContent = ok
       ? "Mesada estimada en Colpensiones con los datos que ingresaste."
-      : "Mesada proyectada para cuando cumplas las semanas y la edad. No es un derecho adquirido todavía.";
+      : "Cifra de referencia con tus datos de hoy, con la tasa de reemplazo de 1.300 semanas. Cuando cumplas los requisitos se aplica además el piso de un salario mínimo. No es un derecho adquirido.";
 
     const need = EDAD[sexo];
     meter("sem", r.semanas_cotizadas, SEMANAS_MINIMAS, "semanas");
@@ -81,20 +84,21 @@
   $("calc-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     showError("");
+    $("resultado").hidden = true;
     const nacimiento = $("fecha_nacimiento").value;
     const semanas = parseInt($("semanas_cotizadas").value, 10);
     const salario = parseFloat($("salario_promedio").value);
-    if (!nacimiento || Number.isNaN(semanas) || Number.isNaN(salario)) {
-      showError("Completa la fecha de nacimiento, las semanas cotizadas y el salario.");
-      return;
-    }
     let lista = periodos();
     const synthetic = lista.length === 0;
+    if (!nacimiento || Number.isNaN(semanas) || (synthetic && Number.isNaN(salario))) {
+      showError(synthetic ? "Completa la fecha de nacimiento, las semanas cotizadas y el salario." : "Completa la fecha de nacimiento y las semanas cotizadas.");
+      return;
+    }
     if (synthetic) {
       const hoy = new Date();
       const inicio = new Date(hoy);
       inicio.setFullYear(hoy.getFullYear() - 10);
-      lista = [{ fecha_inicio: inicio.toISOString().slice(0, 10), fecha_fin: hoy.toISOString().slice(0, 10), ibc: salario }];
+      lista = [{ fecha_inicio: localDate(inicio), fecha_fin: localDate(hoy), ibc: salario }];
     }
     const sexo = $("sexo").value;
     const btn = $("submit-btn");

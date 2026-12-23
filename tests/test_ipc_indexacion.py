@@ -46,5 +46,22 @@ def test_resultado_avisa_cuando_el_ipc_no_llega_a_la_fecha_de_calculo():
     assert "IPC disponible llega hasta" not in " ".join(calcular_pension(_entrada(date(2020, 1, 15))).observaciones)
 
 
-def test_periodo_posterior_a_la_serie_con_fecha_dentro_de_la_serie_se_deja_sin_indexar():
+def test_periodo_posterior_a_la_serie_se_deja_sin_indexar():
     assert indexar_ibc(3_000_000, date(ULTIMA.year + 1, 1, 1), date(ULTIMA.year + 1, 2, 1)) == 3_000_000
+
+
+def test_fechas_dentro_de_la_serie_se_indexan_con_el_cociente_de_los_ipc():
+    esperado = 2_000_000 * obtener_ipc(date(2022, 6, 1)) / obtener_ipc(date(2020, 12, 1))
+    assert indexar_ibc(2_000_000, date(2020, 12, 1), date(2022, 6, 1)) == pytest.approx(esperado)
+
+
+def test_el_aviso_del_ipc_no_aparece_sin_periodos():
+    despues = date(ULTIMA.year + 1, 3, 15)
+    entrada = PensionInput(fecha_nacimiento=date(1960, 5, 10), sexo="M", semanas_cotizadas=1400, periodos=[], fecha_referencia_ibl=despues)
+    assert "IPC disponible llega hasta" not in " ".join(calcular_pension(entrada).observaciones)
+
+
+def test_el_aviso_no_dice_que_actualizo_lo_que_no_pudo_indexar():
+    despues = date(ULTIMA.year + 1, 3, 15)
+    obs = " ".join(calcular_pension(_entrada(despues)).observaciones)
+    assert "lo posterior no se indexa" in obs

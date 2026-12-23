@@ -43,15 +43,17 @@ WORKDIR /app
 # Copiar dependencias del builder
 COPY --from=builder /opt/venv /opt/venv
 
+# Usuario no-root creado antes de los COPY que le asignan ownership
+RUN useradd -m -u 1000 app 2>/dev/null || true
+
 # Copiar codigo
 COPY --chown=app:app src/ ./src/
 COPY --chown=app:app pyproject.toml ./
 COPY --chown=app:app data/ ./data/
 COPY --chown=app:app landing/ ./landing/
 
-# Crear usuario no-root y dar ownership
-RUN useradd -m -u 1000 app 2>/dev/null || true && \
-    chown -R app:app /app
+# Dar ownership
+RUN chown -R app:app /app
 USER app
 
 EXPOSE 8000

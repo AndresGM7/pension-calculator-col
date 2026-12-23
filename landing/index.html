@@ -44,7 +44,7 @@
 
       <form class="card" id="calc-form" novalidate>
         <h2>Calcula tu mesada</h2>
-        <p class="sub">Cuatro datos y un régimen. La historia laboral es opcional.</p>
+        <p class="sub">Cuatro datos y un régimen. La historia laboral es opcional; si la agregas, el salario no hace falta.</p>
 
         <div class="field">
           <label for="fecha_nacimiento">Fecha de nacimiento</label>
@@ -62,7 +62,7 @@
         </div>
         <div class="field">
           <label for="salario_promedio">Salario mensual promedio (COP)</label>
-          <input type="number" id="salario_promedio" inputmode="numeric" min="1" step="1" placeholder="3000000" required>
+          <input type="number" id="salario_promedio" inputmode="numeric" min="1" step="1" placeholder="3000000">
           <div class="hint">Sin historia laboral, supongo que ganaste este salario los últimos 10 años.</div>
         </div>
         <div class="field">
@@ -143,7 +143,7 @@
         </div>
         <div>
           <div class="item"><h3>Si no tienes historia laboral</h3><p>La calculadora supone que ganaste el salario que escribiste durante los últimos 10 años. Con tus tramos reales el resultado mejora.</p></div>
-          <div class="item"><h3>Si aún no cumples</h3><p>Se muestra la mesada proyectada para cuando cumplas las semanas y la edad. Mientras tanto no es un derecho adquirido.</p></div>
+          <div class="item"><h3>Si aún no cumples</h3><p>Se muestra una cifra de referencia con tus datos de hoy y la tasa de reemplazo de 1.300 semanas. Al cumplir los requisitos se aplica además el piso de un salario mínimo. No es un derecho adquirido.</p></div>
           <div class="item"><h3>Lo que no modela</h3><p>La reforma de la Ley 2381 de 2024, los regímenes de transición ni la comparación con fondos privados: esa comparación está en preparación y por ahora no se puede usar.</p></div>
         </div>
       </div>
