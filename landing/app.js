@@ -54,7 +54,7 @@
     $("r-mesada").innerHTML = `${money(r.mesada_pensional)} <small>al mes</small>`;
     $("r-caption").textContent = ok
       ? "Mesada estimada en Colpensiones con los datos que ingresaste."
-      : "Cifra de referencia con tus datos de hoy, con la tasa de reemplazo de 1.300 semanas. Cuando cumplas los requisitos se aplica además el piso de un salario mínimo. No es un derecho adquirido.";
+      : "Cifra de referencia con tus datos de hoy y las reglas actuales. Cuando cumplas los requisitos se aplica además el piso de un salario mínimo. No es un derecho adquirido.";
 
     const need = EDAD[sexo];
     meter("sem", r.semanas_cotizadas, SEMANAS_MINIMAS, "semanas");

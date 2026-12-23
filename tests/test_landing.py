@@ -66,3 +66,14 @@ def test_la_pagina_no_pide_el_salario_cuando_hay_historia_laboral():
     js = (LANDING / "app.js").read_text(encoding="utf-8")
     assert "synthetic && Number.isNaN(salario)" in js
     assert "toISOString" not in js
+
+
+def test_ruta_existente_con_metodo_equivocado_responde_405_con_allow():
+    r = client.post("/api/v1/pension/info/regimenes")
+    assert r.status_code == 405
+    assert "GET" in r.headers["allow"]
+
+
+def test_metodos_poco_comunes_en_api_desconocida_responden_404():
+    for metodo in ("TRACE", "PATCH", "HEAD"):
+        assert client.request(metodo, "/api/otra").status_code == 404, metodo

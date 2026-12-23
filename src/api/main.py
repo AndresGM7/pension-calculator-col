@@ -3,8 +3,10 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.routing import Match, Mount
+from starlette.types import Scope
 
 from src.core.settings import get_settings
 from src.api.routes import pension
@@ -45,16 +47,24 @@ async def health():
     return {"status": "ok", "version": "0.1.0"}
 
 
-@app.api_route("/api/{ruta:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"], include_in_schema=False)
-async def api_no_encontrada(ruta: str) -> JSONResponse:
-    return JSONResponse({"detail": "Not Found"}, status_code=404)
-
-
 @app.get("/calculadora", include_in_schema=False)
 async def calculadora() -> RedirectResponse:
     return RedirectResponse("/#calculadora", status_code=301)
 
 
+class _LandingMount(Mount):
+    """Sirve la landing en `/` sin tapar nada bajo `/api`: las rutas de la API
+    conservan su 405 con `Allow` y lo desconocido responde 404."""
+
+    def matches(self, scope: Scope) -> tuple[Match, Scope]:
+        ruta = scope["path"]
+        if ruta == "/api" or ruta.startswith("/api/"):
+            return Match.NONE, {}
+        return super().matches(scope)
+
+
 LANDING_DIR = Path(__file__).resolve().parents[2] / "landing"
 if LANDING_DIR.is_dir():
-    app.mount("/", StaticFiles(directory=LANDING_DIR, html=True), name="landing")
+    app.router.routes.append(
+        _LandingMount("/", app=StaticFiles(directory=LANDING_DIR, html=True), name="landing")
+    )
